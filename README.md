@@ -14,7 +14,11 @@ Home, End,  PageUp, PageDown and Delete are also not there but can be emulated w
 
 ![Mac](./images/mac.png)
 
-For 1. and 2. we just learn to live with it. With 3. 4. and 5. we will deal in the rest of this document. 
+For 1. and 2. we can install free apps:
+1. [Last Window Quits](https://lawand.io/last-window-quits/) to close app when last window is closed
+2. [AltTab](https://alt-tab.app/) to Alt-Tab through all apps, open, minimized, maximized, hidden
+
+With 3. 4. and 5. we will deal in the rest of this document. 
 
 If you install Windows on Mac laptop, 1. and 2. wil be solved, but 3. 4. and 5. will still be a problem and we will describe how to fix it on both, internal and external keyboard.
 
