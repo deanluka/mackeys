@@ -2,13 +2,13 @@
 
 This repo consists of two parts:
 1. **Mac Keys Configuration** - a page and few carabiner scripts describing how to configure standard Windows keys on MacBook inside MacOS, Windows, Cytrix or RDP
-2. **MacKeysRemap** - a long awaited, elusive, per-device key mapping application for Windows is finally here, regardless of the name it doesn't need Mac - you can run it on any Windows, it swaps Mac keys Option and Command from any Apple keyboard perfectly, without affecting your windows keyboards
+2. **MacKeysRemap** - a long awaited, elusive, **per-device key mapping** application for Windows is finally here, regardless of the name it doesn't need Mac - you can run it on any Windows, it swaps Mac keys Option and Command from any Apple keyboard perfectly, without affecting your windows keyboards
 
 During writing of Mac Keys Configuration page we found out that there is no per-device key remapper application for windows, like the one nativelly included with MacOS, so we developed one from scratch. 
 
 It is available in two versions:
 1. Text app inside [.\mackeysremap](./mackeysremap) folder
-2. GUI app inside [.\mackeysremap\MacKeysRemapGUI](./mackeysremap/MacKeysRemapGUI) folder
+2. GUI app inside [.\mackeysremap\MacKeysRemapGui](./mackeysremap/MacKeysRemapGUI) folder
 
 
 # Mac Keys Configuration
