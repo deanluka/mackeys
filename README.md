@@ -11,6 +11,8 @@ It is available in two versions:
 2. GUI app inside [.\mackeysremap\MacKeysRemapGui](./mackeysremap/MacKeysRemapGui) folder
 
 
+MacKeysRemap includes interception.dll from the Interception project, licensed under LGPL 3.0 (non-commercial usage). The license text is included in the release under Interception/licenses/non-commercial-usage/LGPL 3.0.txt. Commercial usage requires a separate license from the Interception authors.
+
 # Mac Keys Configuration
 
 Macbook is a terrific piece of hardware with great, shiny, bright IPS retina screen with resolution of whooping 2880x1800 (3k), soft, large keyboard (before notorious butterfly) and sturdy design. He is common guest in every second Hollywood movie, actually if you ever see a laptop in a movie, chances are it will probably be Mac. He is a true star. Still there are few things to be wished for that will annoy every user that was not born with silver spoon (ups. I mean Mac) and has gotten used to windows before or has to connect to windows every now and then using his precious Mac.
