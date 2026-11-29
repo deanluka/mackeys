@@ -1,14 +1,15 @@
 # Mac Keys
 
-This repo consists of two parts
-1. Mac Keys Configuration - a page describing how to configure standard Windows keys on MacBook
-2. MacKeysRemap - per-device key mapping application for Windows
+This repo consists of two parts:
+1. **Mac Keys Configuration** - a page and few carabiner scripts describing how to configure standard Windows keys on MacBook inside MacOS, Windows, Cytrix or RDP
+2. **MacKeysRemap** - a long awaited, elusive, per-device key mapping application for Windows is finally here, regardless of the name it doesn't need Mac - you can run it on any Windows, it swaps Mac keys Option and Command from any Apple keyboard perfectly, without affecting your windows keyboards
 
-During writing of this page we found out that there is no per-device key remapper application for windows, like the one nativelly included with MacOS, so we developed one from scratch. 
+During writing of Mac Keys Configuration page we found out that there is no per-device key remapper application for windows, like the one nativelly included with MacOS, so we developed one from scratch. 
 
 It is available in two versions:
-1. Text app inside [.\mackeysremap](./mackeysremap) folder and 
+1. Text app inside [.\mackeysremap](./mackeysremap) folder
 2. GUI app inside [.\mackeysremap\MacKeysRemapGUI](./mackeysremap/MacKeysRemapGUI) folder
+
 
 # Mac Keys Configuration
 
@@ -42,13 +43,13 @@ Wanna see how? Follow me reader!
 
 Here we describe keys configuration of Mac OS. We are not in Citrix RDP or in Microsoft Remote Desktop or in Windows. Plain Mac. So you are proud new owner of MacBook, you love your new toy, everything is fine, everything works, life has a meaning. It is little strange that Copy, Paste, Find, ... are Alt-C and Alt-V Alt-F instead of Ctrl-C Ctrl-V Ctrl-F, but you get used to it. After all, Alt key is closer, so it is easier to type combos - no little finger gymnastics. You are thinking about switching Control and Alt, but then you would have to switch it back in Terminal where Ctrl-C and Ctrl-V still have some function (interrupt and control character insert) and in remote windows. You would also have to fix Alt-Tab which would now be Ctrl-Tab, so you just keep everything as is.
 
-Problems really start when you connect external keyboard. First thing you notice is that Mac or Command key is not really Alt! It is more like Windows key on a wrong position. Oh noooooooo! Why Apple, why? Why couldn't you go to poor neighbor next door that doesn't have money for expensive stuff, so only has PC and see how his keyboard looks like. How could you change ten hardware architectures, from 6502 to Motorola 68000 to PowerC to Intel and finally ARM, and OS from Apple DOS to MacOS to NeXTSTEP to Darwin with Mach 3 BSD kernel but keyboard keys could not be set straight through all this time? Don't you feel suffering and sorrow of your fellow users. Don't you care about your users. Don't you hear the trumpets calling in the distance... :)
+Problems really start when you connect external keyboard. First thing you notice is that Mac or Command key is not really Alt! It is more like Windows key on a wrong position. Oh noooooooo! Why Apple, why? Why couldn't you go to poor neighbor next door that doesn't have money for expensive stuff, so only has PC and see how his keyboard looks like. How could you change ten hardware architectures, from 6502 to Motorola 68000 to PowerC to Intel and finally ARM, and OS from Apple DOS to MacOS to NeXTSTEP to Darwin with Mach 3 BSD kernel but keyboard keys could not be set straight through all this time? Don't you feel suffering and sorrow of your fellow users. Don't you care about your users? Don't you hear the trumpets calling in the distance... :)
 
 ![Apple II](./images/apple2.png) ![Macintosh](./images/macintosh.png) ![NeXT](./images/next.png)
 
 Alas, worry not my brother, we are here to help and wrong every right or make every right wrong or was it the other way around :)
 
-So, after connecting external windows keyboard you notice that Mac internal keyboard has key order (we will talk in windows terms) **Control Alt Windows** while external keyboards have order **Control Windows Alt** so your favorite shortcuts were not Alt-Tab, Alt-C, Alt-V, Alt-F but Win-Tab, Win-C/V/F and accordingly on external keyboard they will not work with third key - Alt - but with second - Windows, which is not how we got used to. To fix it and keep your fingers motorics same on both keyboards the only logical thing to do is to switch Win and Alt keys on external keyboard.
+So, after connecting external windows keyboard you notice that Mac internal keyboard has key order (we will talk in windows terms) **Control Alt Windows** while external keyboards have order **Control Windows Alt** so your favorite shortcuts were not Alt-Tab, Alt-C, Alt-V, Alt-F but Win-Tab, Win-C/V/F and accordingly on external keyboard they will not work with third key - Alt - but with second - Windows, which is not how we are used to. To fix it and keep your fingers motorics same on both keyboards the only logical thing to do is to switch Win and Alt keys on external keyboard.
 
 Ctrl-Alt-Win vs Ctrl-Win-Alt:  
 ![ctrl-alt-win](./images/ctrl-alt-win.jpg) &nbsp; &nbsp; ![ctrl-win-alt](./images/ctrl-win-alt.jpg)
@@ -64,7 +65,7 @@ Apple Menu -> System Preferences -> Keyboard -> Modifier Keys -> Select your USB
 
 That will "fix" issue 3. - Alt and Win keys are switched. Actually we didn't even fix it, internal keyboard still has Win and Alt switched, and now external also, but at least they are both wrong in same way so familiar shortcuts like "Alt"-Tab, "Alt"-X/C/V/F will work "same" on both keyboards. Two wrongs make one right :).
 
-Regarding 4. and 5. - missing Insert and PrintScreen keys I used to live with that for years thinking "Oh, it would be so nice if I had these keys, what can you do, it's not possible...", but it is possible and solution is so easy once you get out of mind box it's not possible into mind box how can i do it. You will not need it often, but enough that you feel anxious every time you need them and they are not available. 
+Regarding 4. and 5. - missing Insert and PrintScreen keys I used to live with that for years thinking "Oh, it would be so nice if I had these keys, what can you do, it's not possible...", but it is possible and solution is so easy once you get out of mind box it's not possible into mind box how can i do it. You will not need it often, but enough that you feel anxious every time you need them and they are not there. 
 
 For example in Unix terminals on windows like Putty, Git bash or new MS Windows Terminal Ctrl-C Ctrl-V are not available because they mean interrupt and insert special character, so you get used to using Ctrl-Insert Shift-Insert. Then as we are all victims of habit you want to use same on your Mac terminal or iTerm. You can do it with mouse also cause you have Copy on Select and Paste on Right Click configured but sometimes Shift-Insert is faster and more handy.
 
