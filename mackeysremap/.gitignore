@@ -1,5 +1,31 @@
-# Interception driver DLLs (license restriction - do not distribute)
-MacKeysRemapGui/publish/interception.dll
-MacKeysRemapGui/publish/interception.lib
-MacKeysRemapGui/publish/interception.exp
-MacKeysRemapGui/publish/interception.pdb
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build
+publish/
+Release/
+
+# Generated executables & debug symbols
+*.exe
+*.pdb
