@@ -5,7 +5,7 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>mackeysremap-console</AssemblyName>
+    <AssemblyName>mackeysremapconsole</AssemblyName>
     <Version>1.2.0</Version>
     <RootNamespace>MacKeysRemap</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>

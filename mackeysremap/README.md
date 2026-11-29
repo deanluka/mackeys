@@ -6,7 +6,7 @@ Per-device key remapper for Windows (Boot Camp). Remaps internal Mac keyboard wi
 
 | App | Exe Name | Purpose |
 |-----|----------|---------|
-| **Non-GUI** | `mackeysremap-console.exe` | Lightweight console app — runs in background, logs to file |
+| **Non-GUI** | `mackeysremapconsole.exe` | Lightweight console app — runs in background, logs to file |
 | **GUI** | `MacKeysRemap.exe` | Full GUI — tray icon, visual config, key capture |
 
 ## How It Works
@@ -33,16 +33,16 @@ Uses the [Interception](https://github.com/oblitum/Interception) keyboard driver
    ```
 4. **Reboot your computer**
 
-## Non-GUI App (mackeysremap-console.exe)
+## Non-GUI App (mackeysremapconsole.exe)
 
 ### Usage
 
 ```bash
 # Run with logs on screen (console mode)
-mackeysremap-console.exe --console
+mackeysremapconsole.exe --console
 
 # Run with logs to file (MacKeysRemap.log in same folder)
-mackeysremap-console.exe
+mackeysremapconsole.exe
 ```
 
 ### Behavior
@@ -112,7 +112,7 @@ cd mackeysremap
 dotnet publish -c Release -r win-x64 --self-contained true -o publish
 ```
 
-Output: `publish\mackeysremap-console.exe`
+Output: `publish\mackeysremapconsole.exe`
 
 ### Build GUI App
 
