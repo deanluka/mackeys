@@ -25,6 +25,10 @@ obj/
 # Build
 publish/
 Release/
+release/
+
+# Release artifacts
+*.zip
 
 # Generated executables & debug symbols
 *.exe
