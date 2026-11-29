@@ -6,7 +6,7 @@ Per-device key remapper for Windows (Boot Camp). Remaps internal Mac keyboard wi
 
 | App | Exe Name | Purpose |
 |-----|----------|---------|
-| **Non-GUI** | `mackeysremap.exe` | Lightweight console app — runs in background, logs to file |
+| **Non-GUI** | `mackeysremap-console.exe` | Lightweight console app — runs in background, logs to file |
 | **GUI** | `MacKeysRemap.exe` | Full GUI — tray icon, visual config, key capture |
 
 ## How It Works
@@ -33,16 +33,16 @@ Uses the [Interception](https://github.com/oblitum/Interception) keyboard driver
    ```
 4. **Reboot your computer**
 
-## Non-GUI App (mackeysremap.exe)
+## Non-GUI App (mackeysremap-console.exe)
 
 ### Usage
 
 ```bash
 # Run with logs on screen (console mode)
-mackeysremap.exe --console
+mackeysremap-console.exe --console
 
 # Run with logs to file (MacKeysRemap.log in same folder)
-mackeysremap.exe
+mackeysremap-console.exe
 ```
 
 ### Behavior
@@ -112,7 +112,7 @@ cd mackeysremap
 dotnet publish -c Release -r win-x64 --self-contained true -o publish
 ```
 
-Output: `publish\mackeysremap.exe`
+Output: `publish\mackeysremap-console.exe`
 
 ### Build GUI App
 
@@ -131,6 +131,10 @@ Output: `publish\MacKeysRemap.exe`
 | **System.Text.Json** | Config file parsing (GUI app) |
 | **System.Drawing** | Icon handling |
 | **Windows Forms** | GUI (GUI app only) |
+
+### Interception License
+
+This project includes `interception.dll` from the [Interception](https://github.com/oblitum/Interception) project, licensed under **LGPL 3.0 (non-commercial usage)**. The license text is included in the release under `Interception/licenses/non-commercial-usage/LGPL 3.0.txt`. Commercial usage requires a separate license from the Interception authors.
 
 ## Auto-Start (GUI App Only)
 
@@ -157,4 +161,4 @@ The GUI app can create a Task Scheduler task to run on login:
 
 ## License
 
-MIT
+MacKeysRemap itself is licensed under **MIT**. The bundled `interception.dll` is a third-party component licensed under **LGPL 3.0 (non-commercial)** — see "Interception License" above.
