@@ -1,4 +1,16 @@
-# Mac keys configuration
+# Mac Keys
+
+This repo consists of two parts
+1. Mac Keys Configuration - a page describing how to configure standard Windows keys on MacBook
+2. MacKeysRemap - per-device key mapping application for Windows
+
+During writing of this page we found out that there is no per-device key remapper application for windows, like the one nativelly included with MacOS, so we developed one from scratch. 
+
+It is available in two versions:
+1. Text app inside [.\mackeysremap](./mackeysremap) folder and 
+2. GUI app inside [.\mackeysremap\MacKeysRemapGUI](./mackeysremap/MacKeysRemapGUI) folder
+
+# Mac Keys Configuration
 
 Macbook is a terrific piece of hardware with great, shiny, bright IPS retina screen with resolution of whooping 2880x1800 (3k), soft, large keyboard (before notorious butterfly) and sturdy design. He is common guest in every second Hollywood movie, actually if you ever see a laptop in a movie, chances are it will probably be Mac. He is a true star. Still there are few things to be wished for that will annoy every user that was not born with silver spoon (ups. I mean Mac) and has gotten used to windows before or has to connect to windows every now and then using his precious Mac.
 
@@ -16,7 +28,7 @@ Home, End,  PageUp, PageDown and Delete are also not there but can be emulated w
 
 For 1. and 2. we can install free apps:
 1. [Last Window Quits](https://lawand.io/last-window-quits/) to close app when last window is closed
-2. [AltTab](https://alt-tab.app/) to Alt-Tab through all apps, open, minimized, maximized, hidden
+2. [AltTab](https://alt-tab.app/) to Alt-Tab through all apps, open, minimized, or hidden and through all app windows!
 
 With 3. 4. and 5. we will deal in the rest of this document. 
 
@@ -34,7 +46,7 @@ Problems really start when you connect external keyboard. First thing you notice
 
 ![Apple II](./images/apple2.png) ![Macintosh](./images/macintosh.png) ![NeXT](./images/next.png)
 
-Alas, worry not my brother, we are here to help and wrong every right or make every right wrong, or ... where was I ... :)
+Alas, worry not my brother, we are here to help and wrong every right or make every right wrong or was it the other way around :)
 
 So, after connecting external windows keyboard you notice that Mac internal keyboard has key order (we will talk in windows terms) **Control Alt Windows** while external keyboards have order **Control Windows Alt** so your favorite shortcuts were not Alt-Tab, Alt-C, Alt-V, Alt-F but Win-Tab, Win-C/V/F and accordingly on external keyboard they will not work with third key - Alt - but with second - Windows, which is not how we got used to. To fix it and keep your fingers motorics same on both keyboards the only logical thing to do is to switch Win and Alt keys on external keyboard.
 
