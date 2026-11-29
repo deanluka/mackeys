@@ -8,7 +8,7 @@ During writing of Mac Keys Configuration page we found out that there is no per-
 
 It is available in two versions:
 1. Text app inside [.\mackeysremap](./mackeysremap) folder
-2. GUI app inside [.\mackeysremap\MacKeysRemapGui](./mackeysremap/MacKeysRemapGUI) folder
+2. GUI app inside [.\mackeysremap\MacKeysRemapGui](./mackeysremap/MacKeysRemapGui) folder
 
 
 # Mac Keys Configuration
