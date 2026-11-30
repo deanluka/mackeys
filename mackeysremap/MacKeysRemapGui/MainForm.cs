@@ -84,7 +84,7 @@ public class MainForm : Form
 
     private void InitializeComponent()
     {
-        Text = "MacKeysRemap GUI v1.1 - Per-Device Key Remapper";
+        Text = "MacKeysRemap v1.2 - Per-Device Key Remapper";
         Size = new Size(800, 650);
         StartPosition = FormStartPosition.CenterScreen;
         Icon = new System.Drawing.Icon("icon.ico");
@@ -230,7 +230,7 @@ public class MainForm : Form
         _statusLabel = new Label
         {
             Text = "Status: Stopped",
-            Location = new Point(350, 290),
+            Location = new Point(180, 290),
             AutoSize = true,
             Font = new Font(Font.FontFamily, 9, FontStyle.Bold)
         };
@@ -240,7 +240,7 @@ public class MainForm : Form
         _startButton = new Button
         {
             Text = "Start",
-            Location = new Point(450, 285),
+            Location = new Point(280, 285),
             Size = new Size(70, 25),
             BackColor = Color.LightGreen
         };
@@ -251,7 +251,7 @@ public class MainForm : Form
         _stopButton = new Button
         {
             Text = "Stop",
-            Location = new Point(530, 285),
+            Location = new Point(360, 285),
             Size = new Size(70, 25),
             BackColor = Color.LightCoral,
             Enabled = false
@@ -263,7 +263,7 @@ public class MainForm : Form
         _autoStartCheckBox = new CheckBox
         {
             Text = "Auto-start",
-            Location = new Point(610, 287),
+            Location = new Point(440, 287),
             Size = new Size(100, 23),
             Checked = true,
             AutoCheck = false
@@ -275,7 +275,7 @@ public class MainForm : Form
         _exitButton = new Button
         {
             Text = "Exit App",
-            Location = new Point(720, 285),
+            Location = new Point(560, 285),
             Size = new Size(75, 25),
             BackColor = Color.LightGray
         };
