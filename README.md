@@ -11,7 +11,7 @@ It is available in two versions:
 2. GUI app inside [.\mackeysremap\MacKeysRemapGui](./mackeysremap/MacKeysRemapGui) folder
 
 
-MacKeysRemap includes interception.dll from the Interception project, licensed under LGPL 3.0 (non-commercial usage). The license text is included in the release under Interception/licenses/non-commercial-usage/LGPL 3.0.txt. Commercial usage requires a separate license from the Interception authors.
+MacKeysRemap downloads interception.dll from the Interception project, licensed under LGPL 3.0 (non-commercial usage). The license text is included in the release under Interception/licenses/non-commercial-usage/LGPL 3.0.txt. Commercial usage requires a separate license from the Interception authors.
 
 # Mac Keys Configuration
 

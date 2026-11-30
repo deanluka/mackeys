@@ -15,7 +15,8 @@ public class MainForm : Form
     private Button _startButton = null!;
     private Button _stopButton = null!;
     private Button _exitButton = null!;
-    private Button _installDriverButton = null!;
+    private CheckBox _driverCheckBox = null!;
+    private CheckBox _autoStartCheckBox = null!;
     private Label _statusLabel = null!;
     private TextBox _logTextBox = null!;
     private Button _captureFromButton = null!;
@@ -25,6 +26,8 @@ public class MainForm : Form
     private InterceptionRemapper? _remapper;
     private TrayIcon? _trayIcon;
     private bool _driverWarningShown = false;
+    private bool _updatingDriverCheckBox = false;
+    private bool _updatingAutoStartCheckBox = false;
 
     public MainForm()
     {
@@ -47,11 +50,17 @@ public class MainForm : Form
         {
             Log($"App started (taskScheduler: {isTaskScheduler}, firstRun: {isFirstRun})");
 
+            // Make sure interception.dll is available (downloads on first run if needed)
+            try { await DownloadInterceptionPackageAsync(); }
+            catch (Exception ex) { Log($"Failed to prepare Interception package: {ex.Message}"); }
+
+            UpdateDriverCheckBox();
+
             // Always load keyboards, even when started from task scheduler
             LoadKeyboards();
 
-            // Auto-start mapping if config has rules
-            if (_config.Count > 0)
+            // Auto-start mapping if driver is installed and config has rules
+            if (IsDriverInstalled() && _config.Count > 0)
             {
                 await Task.Delay(500);
                 BeginInvoke(() =>
@@ -161,6 +170,38 @@ public class MainForm : Form
         _addButton.Click += AddButton_Click;
         Controls.Add(_addButton);
 
+        // Driver install/uninstall toggle
+        _driverCheckBox = new CheckBox
+        {
+            Text = "Driver: not installed (click to install)",
+            Location = new Point(10, 286),
+            Size = new Size(330, 23),
+            AutoCheck = false,
+            BackColor = Color.LightYellow
+        };
+        _driverCheckBox.Click += DriverCheckBox_Click;
+        Controls.Add(_driverCheckBox);
+
+        // Remove button (mapping management row, after Add)
+        _removeButton = new Button
+        {
+            Text = "Remove",
+            Location = new Point(580, 41),
+            Size = new Size(60, 23)
+        };
+        _removeButton.Click += RemoveButton_Click;
+        Controls.Add(_removeButton);
+
+        // Save button (mapping management row, after Remove)
+        _saveButton = new Button
+        {
+            Text = "Save",
+            Location = new Point(650, 41),
+            Size = new Size(60, 23)
+        };
+        _saveButton.Click += SaveButton_Click;
+        Controls.Add(_saveButton);
+
         // Remapping grid
         _remappingGrid = new DataGridView
         {
@@ -178,31 +219,11 @@ public class MainForm : Form
         _remappingGrid.Columns.Add("To", "To Key");
         Controls.Add(_remappingGrid);
 
-        // Remove button
-        _removeButton = new Button
-        {
-            Text = "Remove",
-            Location = new Point(10, 285),
-            Size = new Size(80, 25)
-        };
-        _removeButton.Click += RemoveButton_Click;
-        Controls.Add(_removeButton);
-
-        // Save button
-        _saveButton = new Button
-        {
-            Text = "Save",
-            Location = new Point(100, 285),
-            Size = new Size(60, 25)
-        };
-        _saveButton.Click += SaveButton_Click;
-        Controls.Add(_saveButton);
-
         // Status label
         _statusLabel = new Label
         {
             Text = "Status: Stopped",
-            Location = new Point(170, 290),
+            Location = new Point(350, 290),
             AutoSize = true,
             Font = new Font(Font.FontFamily, 9, FontStyle.Bold)
         };
@@ -212,7 +233,7 @@ public class MainForm : Form
         _startButton = new Button
         {
             Text = "Start",
-            Location = new Point(470, 285),
+            Location = new Point(450, 285),
             Size = new Size(70, 25),
             BackColor = Color.LightGreen
         };
@@ -223,7 +244,7 @@ public class MainForm : Form
         _stopButton = new Button
         {
             Text = "Stop",
-            Location = new Point(550, 285),
+            Location = new Point(530, 285),
             Size = new Size(70, 25),
             BackColor = Color.LightCoral,
             Enabled = false
@@ -231,28 +252,28 @@ public class MainForm : Form
         _stopButton.Click += StopButton_Click;
         Controls.Add(_stopButton);
 
+        // Auto-start toggle (default enabled)
+        _autoStartCheckBox = new CheckBox
+        {
+            Text = "Auto-start",
+            Location = new Point(610, 287),
+            Size = new Size(100, 23),
+            Checked = true,
+            AutoCheck = false
+        };
+        _autoStartCheckBox.Click += AutoStartCheckBox_Click;
+        Controls.Add(_autoStartCheckBox);
+
         // Exit button
         _exitButton = new Button
         {
             Text = "Exit App",
-            Location = new Point(630, 285),
+            Location = new Point(720, 285),
             Size = new Size(75, 25),
             BackColor = Color.LightGray
         };
         _exitButton.Click += ExitButton_Click;
         Controls.Add(_exitButton);
-
-        // Install driver button
-        _installDriverButton = new Button
-        {
-            Text = "Install Driver",
-            Location = new Point(10, 320),
-            Size = new Size(100, 25),
-            BackColor = Color.LightYellow,
-            Visible = false
-        };
-        _installDriverButton.Click += InstallDriverButton_Click;
-        Controls.Add(_installDriverButton);
 
         // Log textbox
         _logTextBox = new TextBox
@@ -393,9 +414,9 @@ public class MainForm : Form
         if (!_driverWarningShown)
         {
             _driverWarningShown = true;
-            _installDriverButton.Visible = true;
-            Log("Interception driver not found. Click 'Install Driver' to download and install.");
+            Log("Interception driver not found. Use the Driver checkbox below to download and install it.");
         }
+        UpdateDriverCheckBox();
         _keyboardSelector.Items.Add(new KeyboardItem { DeviceId = 0, DisplayName = "Interception driver not installed" });
         _keyboardSelector.Enabled = false;
     }
@@ -485,6 +506,18 @@ public class MainForm : Form
 
     private void StartButton_Click(object? sender, EventArgs e)
     {
+        if (!IsDriverInstalled())
+        {
+            var result = MessageBox.Show(
+                "Interception driver is not installed.\n\nDownload and install it now? (requires admin rights and a reboot)",
+                "Driver Not Installed",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+            if (result == DialogResult.Yes)
+                DriverCheckBox_Click(sender, e);
+            return;
+        }
+
         ConfigManager.Save(_config);
 
         try
@@ -522,9 +555,8 @@ public class MainForm : Form
         }
         catch (Exception ex)
         {
-            Log($"CRASH: {ex.GetType().Name}: {ex.Message}");
-            Log($"Stack: {ex.StackTrace}");
-            MessageBox.Show($"Crash on start:\n\n{ex.GetType().Name}: {ex.Message}\n\n{ex.StackTrace}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Log($"Failed to start: {ex.GetType().Name}: {ex.Message}");
+            MessageBox.Show($"Failed to start remapping:\n\n{ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -548,42 +580,140 @@ public class MainForm : Form
         Application.Exit();
     }
 
-    private void InstallDriverButton_Click(object? sender, EventArgs e)
+    private void AutoStartCheckBox_Click(object? sender, EventArgs e)
     {
-        InstallDriver();
+        if (_updatingAutoStartCheckBox) return;
+
+        bool enable = !_autoStartCheckBox.Checked;
+        if (enable)
+            TaskSchedulerHelper.EnsureTaskExists();
+        else
+            TaskSchedulerHelper.RemoveTask();
+
+        _autoStartCheckBox.Checked = enable;
+        Log(enable ? "Auto-start enabled (Task Scheduler task created)." : "Auto-start disabled (Task Scheduler task removed).");
     }
 
-    private async void InstallDriver()
+    private async Task DownloadInterceptionPackageAsync()
+    {
+        string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        string zipPath = Path.Combine(baseDir, "Interception.zip");
+        string dllPath = Path.Combine(baseDir, "interception.dll");
+        string installerPath = Directory.GetFiles(baseDir, "install-interception.exe", SearchOption.AllDirectories).FirstOrDefault() ?? "";
+
+        // Only download if the DLL or installer is missing (user said: avoid redundant downloads)
+        if (File.Exists(dllPath) && !string.IsNullOrEmpty(installerPath))
+        {
+            Log("Interception package already present; skipping download.");
+            return;
+        }
+
+        string url = "https://github.com/oblitum/Interception/releases/latest/download/Interception.zip";
+        Log("Downloading Interception driver package...");
+        using (var client = new System.Net.Http.HttpClient())
+        {
+            var bytes = await client.GetByteArrayAsync(url);
+            await File.WriteAllBytesAsync(zipPath, bytes);
+        }
+        Log("Download complete. Extracting...");
+        System.IO.Compression.ZipFile.ExtractToDirectory(zipPath, baseDir, true);
+        Log("Extraction complete.");
+
+        // Copy the x64 DLL next to the exe (P/Invoke loads it from there)
+        string dllSource = Directory.GetFiles(baseDir, "interception.dll", SearchOption.AllDirectories)
+            .FirstOrDefault(p => p.Contains("x64", StringComparison.OrdinalIgnoreCase))
+            ?? Directory.GetFiles(baseDir, "interception.dll", SearchOption.AllDirectories).FirstOrDefault() ?? "";
+        if (!string.IsNullOrEmpty(dllSource))
+        {
+            File.Copy(dllSource, dllPath, true);
+            Log("Copied interception.dll to application directory.");
+        }
+    }
+
+    private bool IsDriverInstalled()
     {
         try
         {
-            string url = "https://github.com/oblitum/Interception/releases/latest/download/Interception.zip";
-            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            string zipPath = Path.Combine(baseDir, "Interception.zip");
+            IntPtr context = InterceptionNative.interception_create_context();
+            if (context == IntPtr.Zero) return false;
+            InterceptionNative.interception_destroy_context(context);
+            return true;
+        }
+        catch (DllNotFoundException) { return false; }
+        catch (Exception) { return false; }
+    }
 
-            Log("Downloading Interception driver package...");
-            using (var client = new System.Net.Http.HttpClient())
+    private void UpdateDriverCheckBox()
+    {
+        if (_updatingDriverCheckBox) return;
+        _updatingDriverCheckBox = true;
+        try
+        {
+            bool installed = IsDriverInstalled();
+            _driverCheckBox.Checked = installed;
+            _driverCheckBox.Text = installed
+                ? "Driver: installed (click to uninstall)"
+                : "Driver: not installed (click to install)";
+        }
+        finally { _updatingDriverCheckBox = false; }
+    }
+
+    private async void DriverCheckBox_Click(object? sender, EventArgs e)
+    {
+        if (_updatingDriverCheckBox) return;
+
+        bool installed = IsDriverInstalled();
+        string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        string installerPath = Directory.GetFiles(baseDir, "install-interception.exe", SearchOption.AllDirectories).FirstOrDefault() ?? "";
+
+        if (installed)
+        {
+            var result = MessageBox.Show(
+                "Uninstall the Interception driver?\n\nRequires a reboot after uninstallation.",
+                "Uninstall Driver",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+            if (result != DialogResult.Yes) { UpdateDriverCheckBox(); return; }
+
+            try
             {
-                var bytes = await client.GetByteArrayAsync(url);
-                await File.WriteAllBytesAsync(zipPath, bytes);
-            }
-            Log("Download complete. Extracting...");
-
-            System.IO.Compression.ZipFile.ExtractToDirectory(zipPath, baseDir, true);
-            Log("Extraction complete.");
-
-            string installerPath = Directory.GetFiles(baseDir, "install-interception.exe", SearchOption.AllDirectories).FirstOrDefault() ?? "";
-            if (!string.IsNullOrEmpty(installerPath))
-            {
-                var result = MessageBox.Show(
-                    "Interception driver downloaded.\n\nInstall now? (Requires reboot after installation)",
-                    "Install Driver",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-
-                if (result == DialogResult.Yes)
+                if (string.IsNullOrEmpty(installerPath)) await DownloadInterceptionPackageAsync();
+                installerPath = Directory.GetFiles(baseDir, "install-interception.exe", SearchOption.AllDirectories).FirstOrDefault() ?? "";
+                if (!string.IsNullOrEmpty(installerPath))
                 {
-                    Log("Installing driver...");
+                    var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = installerPath,
+                        Arguments = "/uninstall",
+                        Verb = "runas",
+                        UseShellExecute = true
+                    });
+                    process?.WaitForExit();
+                    Log("Driver uninstall finished. Reboot required.");
+                    MessageBox.Show("Driver uninstalled.\n\nPlease reboot your computer.", "Reboot Required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log($"Driver uninstall failed: {ex.Message}");
+                MessageBox.Show($"Failed to uninstall driver: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        else
+        {
+            var result = MessageBox.Show(
+                "Interception driver is not installed.\n\nDownload and install it now? (requires admin rights and a reboot)",
+                "Install Driver",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+            if (result != DialogResult.Yes) { UpdateDriverCheckBox(); return; }
+
+            try
+            {
+                await DownloadInterceptionPackageAsync();
+                installerPath = Directory.GetFiles(baseDir, "install-interception.exe", SearchOption.AllDirectories).FirstOrDefault() ?? "";
+                if (!string.IsNullOrEmpty(installerPath))
+                {
                     var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                     {
                         FileName = installerPath,
@@ -591,41 +721,20 @@ public class MainForm : Form
                         Verb = "runas",
                         UseShellExecute = true
                     });
-
                     process?.WaitForExit();
-                    Log("Driver installer finished.");
-
-                    try
-                    {
-                        string dllSource = Directory.GetFiles(baseDir, "interception.dll", SearchOption.AllDirectories)
-                            .FirstOrDefault(p => p.Contains("x64", StringComparison.OrdinalIgnoreCase))
-                            ?? Directory.GetFiles(baseDir, "interception.dll", SearchOption.AllDirectories).FirstOrDefault() ?? "";
-
-                        if (!string.IsNullOrEmpty(dllSource))
-                        {
-                            string dllDest = Path.Combine(baseDir, "interception.dll");
-                            File.Copy(dllSource, dllDest, true);
-                            Log("Copied interception.dll to application directory.");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        Log($"Failed to copy DLL: {ex.Message}");
-                    }
-
-                    MessageBox.Show(
-                        "Driver installed successfully.\n\nPlease reboot your computer for changes to take effect.",
-                        "Reboot Required",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
+                    Log("Driver install finished. Reboot required.");
+                    MessageBox.Show("Driver installed.\n\nPlease reboot your computer for changes to take effect.", "Reboot Required", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
+            catch (Exception ex)
+            {
+                Log($"Driver install failed: {ex.Message}");
+                MessageBox.Show($"Failed to install driver: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
-        catch (Exception ex)
-        {
-            Log($"Driver install failed: {ex.Message}");
-            MessageBox.Show($"Failed to install driver: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
+
+        UpdateDriverCheckBox();
+        LoadKeyboards();
     }
 
     private const int LogMaxLines = 3000;

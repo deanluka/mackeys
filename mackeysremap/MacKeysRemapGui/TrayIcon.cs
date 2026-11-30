@@ -8,7 +8,6 @@ public class TrayIcon : IDisposable
     private bool _disposed = false;
     private bool _isFirstRun;
     private bool _isTaskScheduler;
-    private ToolStripButton _autoStartItem = null!;
 
     public TrayIcon(Form form, bool isFirstRun, bool isTaskScheduler = false)
     {
@@ -23,29 +22,6 @@ public class TrayIcon : IDisposable
         _contextMenu = new ContextMenuStrip();
         _contextMenu.Items.Add("Show", null, (s, e) => ShowForm());
         _contextMenu.Items.Add("Hide", null, (s, e) => HideForm());
-        _contextMenu.Items.Add(new ToolStripSeparator());
-
-        // Auto-start menu item
-        _autoStartItem = new ToolStripButton
-        {
-            Text = IsAutoStartEnabled() ? "✓ Auto-start" : "Auto-start",
-            Checked = IsAutoStartEnabled(),
-            CheckOnClick = true
-        };
-        _autoStartItem.Click += (s, e) =>
-        {
-            if (_autoStartItem.Checked)
-            {
-                TaskSchedulerHelper.EnsureTaskExists();
-            }
-            else
-            {
-                TaskSchedulerHelper.RemoveTask();
-            }
-            SetAutoStart(_autoStartItem.Checked);
-        };
-        _contextMenu.Items.Add(_autoStartItem);
-
         _contextMenu.Items.Add(new ToolStripSeparator());
         _contextMenu.Items.Add("Exit", null, (s, e) => ExitApp());
 
@@ -113,41 +89,6 @@ public class TrayIcon : IDisposable
     {
         _notifyIcon.Visible = false;
         Application.Exit();
-    }
-
-    private static bool IsAutoStartEnabled()
-    {
-        try
-        {
-            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
-                @"Software\Microsoft\Windows\CurrentVersion\Run", false);
-            return key?.GetValue("MacKeysRemap") != null;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    private static void SetAutoStart(bool enable)
-    {
-        try
-        {
-            using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(
-                @"Software\Microsoft\Windows\CurrentVersion\Run");
-            if (enable)
-            {
-                key.SetValue("MacKeysRemap", Application.ExecutablePath);
-            }
-            else
-            {
-                key.DeleteValue("MacKeysRemap", false);
-            }
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"Failed to set auto-start: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
     }
 
     public void Dispose()
