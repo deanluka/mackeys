@@ -49,22 +49,27 @@ public class MainForm : Form
         {
             Log($"App started (taskScheduler: {isTaskScheduler}, firstRun: {isFirstRun})");
 
-            // Make sure interception.dll is available (downloads on first run if needed)
-            try { await DownloadInterceptionPackageAsync(); }
-            catch (Exception ex) { Log($"Failed to prepare Interception package: {ex.Message}"); }
+            // Driver can be installed from another location, so check the Windows service first — no download needed for that.
+            bool driverInstalled = IsDriverServiceInstalled();
+
+            if (driverInstalled)
+            {
+                // Driver is already installed: only make sure the DLL is present, never re-download the driver package.
+                try { await DownloadInterceptionPackageAsync(needInstaller: false); }
+                catch (Exception ex) { Log($"Failed to prepare interception.dll: {ex.Message}"); }
+            }
+            else
+            {
+                // No driver: download package and prompt to install.
+                try { await DownloadInterceptionPackageAsync(needInstaller: true); }
+                catch (Exception ex) { Log($"Failed to prepare Interception package: {ex.Message}"); }
+                await PromptInstallDriver();
+            }
 
             UpdateDriverCheckBox();
 
             // Always load keyboards, even when started from task scheduler
             LoadKeyboards();
-
-            // If driver is missing, open the install dialog automatically (as before)
-            if (!IsDriverInstalled())
-            {
-                await PromptInstallDriver();
-                UpdateDriverCheckBox();
-                LoadKeyboards();
-            }
 
             // Auto-start mapping if driver is installed and config has rules
             if (IsDriverInstalled() && _config.Count > 0)
@@ -591,17 +596,20 @@ public class MainForm : Form
         Log(enable ? "Auto-start enabled (Task Scheduler task created)." : "Auto-start disabled (Task Scheduler task removed).");
     }
 
-    private async Task DownloadInterceptionPackageAsync()
+    private async Task DownloadInterceptionPackageAsync(bool needInstaller = true)
     {
         string baseDir = AppDomain.CurrentDomain.BaseDirectory;
         string zipPath = Path.Combine(baseDir, "Interception.zip");
         string dllPath = Path.Combine(baseDir, "interception.dll");
         string installerPath = Directory.GetFiles(baseDir, "install-interception.exe", SearchOption.AllDirectories).FirstOrDefault() ?? "";
 
-        // Only download if the DLL or installer is missing (user said: avoid redundant downloads)
-        if (File.Exists(dllPath) && !string.IsNullOrEmpty(installerPath))
+        // Skip download when what we actually need is already present:
+        //  - driver already installed  -> only the DLL matters
+        //  - driver not installed      -> need both the DLL and the installer
+        bool haveDll = File.Exists(dllPath);
+        if (haveDll && (!needInstaller || !string.IsNullOrEmpty(installerPath)))
         {
-            Log("Interception package already present; skipping download.");
+            Log(needInstaller ? "Interception package already present; skipping download." : "interception.dll present; skipping download (driver already installed).");
             return;
         }
 
@@ -627,8 +635,22 @@ public class MainForm : Form
         }
     }
 
+    private bool IsDriverServiceInstalled()
+    {
+        // The Interception driver is a Windows kernel service named "interception".
+        // Checking it needs no DLL and works even if the app runs from another folder.
+        try
+        {
+            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\interception");
+            return key != null;
+        }
+        catch { return false; }
+    }
+
     private bool IsDriverInstalled()
     {
+        // Prefer the service check (no DLL required, works from any folder).
+        if (IsDriverServiceInstalled()) return true;
         try
         {
             IntPtr context = InterceptionNative.interception_create_context();
