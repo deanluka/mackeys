@@ -49,21 +49,24 @@ public class MainForm : Form
         {
             Log($"App started (taskScheduler: {isTaskScheduler}, firstRun: {isFirstRun})");
 
-            // Driver can be installed from another location, so check the Windows service first — no download needed for that.
-            bool driverInstalled = IsDriverServiceInstalled();
+            // Driver may have been installed from another folder. Find an existing DLL locally first,
+            // then ask the driver itself (create_context) — no registry/service guessing needed.
+            bool haveDll = TryPrepareLocalDll();
+            bool driverInstalled = haveDll && IsDriverInstalled();
 
             if (driverInstalled)
             {
-                // Driver is already installed: only make sure the DLL is present, never re-download the driver package.
-                try { await DownloadInterceptionPackageAsync(needInstaller: false); }
-                catch (Exception ex) { Log($"Failed to prepare interception.dll: {ex.Message}"); }
+                Log("Interception driver already installed; skipping download.");
             }
             else
             {
-                // No driver: download package and prompt to install.
-                try { await DownloadInterceptionPackageAsync(needInstaller: true); }
-                catch (Exception ex) { Log($"Failed to prepare Interception package: {ex.Message}"); }
-                await PromptInstallDriver();
+                // DLL missing or driver not responding: download the package only if no DLL was found.
+                if (!haveDll)
+                {
+                    try { await DownloadInterceptionPackageAsync(needInstaller: true); }
+                    catch (Exception ex) { Log($"Failed to prepare Interception package: {ex.Message}"); }
+                }
+                if (!IsDriverInstalled()) await PromptInstallDriver();
             }
 
             UpdateDriverCheckBox();
@@ -635,22 +638,50 @@ public class MainForm : Form
         }
     }
 
-    private bool IsDriverServiceInstalled()
+    // Look for an existing interception.dll on disk (driver may have been installed from another folder).
+    // Copy an x64 copy next to the exe so P/Invoke can load it without downloading anything.
+    private bool TryPrepareLocalDll()
     {
-        // The Interception driver is a Windows kernel service named "interception".
-        // Checking it needs no DLL and works even if the app runs from another folder.
+        string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        string localDll = Path.Combine(baseDir, "interception.dll");
+        if (File.Exists(localDll)) return true;
+
+        var roots = new[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\"
+        };
+
+        string? found = null;
+        foreach (var root in roots)
+        {
+            try
+            {
+                found = Directory.GetFiles(root, "interception.dll", SearchOption.AllDirectories)
+                    .FirstOrDefault(p => p.Contains("x64", StringComparison.OrdinalIgnoreCase))
+                    ?? Directory.GetFiles(root, "interception.dll", SearchOption.AllDirectories).FirstOrDefault();
+                if (found != null) break;
+            }
+            catch { /* ignore access denied folders */ }
+        }
+
+        if (found == null) return false;
+
         try
         {
-            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\interception");
-            return key != null;
+            File.Copy(found, localDll, true);
+            Log($"Found interception.dll at {found}; copied to application directory.");
+            return true;
         }
-        catch { return false; }
+        catch (Exception ex)
+        {
+            Log($"Failed to copy interception.dll: {ex.Message}");
+            return false;
+        }
     }
 
     private bool IsDriverInstalled()
     {
-        // Prefer the service check (no DLL required, works from any folder).
-        if (IsDriverServiceInstalled()) return true;
         try
         {
             IntPtr context = InterceptionNative.interception_create_context();
