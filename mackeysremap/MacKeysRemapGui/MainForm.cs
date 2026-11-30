@@ -25,7 +25,6 @@ public class MainForm : Form
     private List<KeyRemapping> _config = new();
     private InterceptionRemapper? _remapper;
     private TrayIcon? _trayIcon;
-    private bool _driverWarningShown = false;
     private bool _updatingDriverCheckBox = false;
     private bool _updatingAutoStartCheckBox = false;
 
@@ -58,6 +57,14 @@ public class MainForm : Form
 
             // Always load keyboards, even when started from task scheduler
             LoadKeyboards();
+
+            // If driver is missing, open the install dialog automatically (as before)
+            if (!IsDriverInstalled())
+            {
+                await PromptInstallDriver();
+                UpdateDriverCheckBox();
+                LoadKeyboards();
+            }
 
             // Auto-start mapping if driver is installed and config has rules
             if (IsDriverInstalled() && _config.Count > 0)
@@ -173,9 +180,9 @@ public class MainForm : Form
         // Driver install/uninstall toggle
         _driverCheckBox = new CheckBox
         {
-            Text = "Driver: not installed (click to install)",
+            Text = "Interception driver",
             Location = new Point(10, 286),
-            Size = new Size(330, 23),
+            Size = new Size(150, 23),
             AutoCheck = false,
             BackColor = Color.LightYellow
         };
@@ -411,11 +418,6 @@ public class MainForm : Form
 
     private void ShowDriverMissingPrompt()
     {
-        if (!_driverWarningShown)
-        {
-            _driverWarningShown = true;
-            Log("Interception driver not found. Use the Driver checkbox below to download and install it.");
-        }
         UpdateDriverCheckBox();
         _keyboardSelector.Items.Add(new KeyboardItem { DeviceId = 0, DisplayName = "Interception driver not installed" });
         _keyboardSelector.Enabled = false;
@@ -504,17 +506,12 @@ public class MainForm : Form
         MessageBox.Show("Configuration saved successfully!", "Saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
-    private void StartButton_Click(object? sender, EventArgs e)
+    private async void StartButton_Click(object? sender, EventArgs e)
     {
         if (!IsDriverInstalled())
         {
-            var result = MessageBox.Show(
-                "Interception driver is not installed.\n\nDownload and install it now? (requires admin rights and a reboot)",
-                "Driver Not Installed",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
-            if (result == DialogResult.Yes)
-                DriverCheckBox_Click(sender, e);
+            await PromptInstallDriver();
+            UpdateDriverCheckBox();
             return;
         }
 
@@ -649,11 +646,7 @@ public class MainForm : Form
         _updatingDriverCheckBox = true;
         try
         {
-            bool installed = IsDriverInstalled();
-            _driverCheckBox.Checked = installed;
-            _driverCheckBox.Text = installed
-                ? "Driver: installed (click to uninstall)"
-                : "Driver: not installed (click to install)";
+            _driverCheckBox.Checked = IsDriverInstalled();
         }
         finally { _updatingDriverCheckBox = false; }
     }
@@ -701,40 +694,46 @@ public class MainForm : Form
         }
         else
         {
-            var result = MessageBox.Show(
-                "Interception driver is not installed.\n\nDownload and install it now? (requires admin rights and a reboot)",
-                "Install Driver",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
-            if (result != DialogResult.Yes) { UpdateDriverCheckBox(); return; }
-
-            try
-            {
-                await DownloadInterceptionPackageAsync();
-                installerPath = Directory.GetFiles(baseDir, "install-interception.exe", SearchOption.AllDirectories).FirstOrDefault() ?? "";
-                if (!string.IsNullOrEmpty(installerPath))
-                {
-                    var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = installerPath,
-                        Arguments = "/install",
-                        Verb = "runas",
-                        UseShellExecute = true
-                    });
-                    process?.WaitForExit();
-                    Log("Driver install finished. Reboot required.");
-                    MessageBox.Show("Driver installed.\n\nPlease reboot your computer for changes to take effect.", "Reboot Required", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-            }
-            catch (Exception ex)
-            {
-                Log($"Driver install failed: {ex.Message}");
-                MessageBox.Show($"Failed to install driver: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            await PromptInstallDriver();
         }
 
         UpdateDriverCheckBox();
         LoadKeyboards();
+    }
+
+    private async Task PromptInstallDriver()
+    {
+        var result = MessageBox.Show(
+            "Interception driver is not installed.\n\nDownload and install it now? (requires admin rights and a reboot)",
+            "Install Driver",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question);
+        if (result != DialogResult.Yes) return;
+
+        string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        try
+        {
+            await DownloadInterceptionPackageAsync();
+            string installerPath = Directory.GetFiles(baseDir, "install-interception.exe", SearchOption.AllDirectories).FirstOrDefault() ?? "";
+            if (!string.IsNullOrEmpty(installerPath))
+            {
+                var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = installerPath,
+                    Arguments = "/install",
+                    Verb = "runas",
+                    UseShellExecute = true
+                });
+                process?.WaitForExit();
+                Log("Driver install finished. Reboot required.");
+                MessageBox.Show("Driver installed.\n\nPlease reboot your computer for changes to take effect.", "Reboot Required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log($"Driver install failed: {ex.Message}");
+            MessageBox.Show($"Failed to install driver: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private const int LogMaxLines = 3000;
