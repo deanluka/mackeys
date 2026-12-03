@@ -82,7 +82,7 @@ public class MainForm : Form
 
     private void InitializeComponent()
     {
-        Text = "MacKeysRemap v1.2 - Per-Device Key Remapper";
+        Text = "MacKeysRemap v1.3 - Per-Device Key Remapper";
         Size = new Size(800, 650);
         StartPosition = FormStartPosition.CenterScreen;
         Icon = new System.Drawing.Icon("icon.ico");
@@ -773,6 +773,22 @@ public class MainForm : Form
                 }
             }
         }
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    private static extern IntPtr RegisterWindowMessage(string lpString);
+
+    private static readonly int ShowWindowMessage = (int)RegisterWindowMessage(Program.ShowMessageName);
+
+    protected override void WndProc(ref Message m)
+    {
+        // Another instance launched normally: show this window (same as tray Show).
+        if (ShowWindowMessage != 0 && m.Msg == ShowWindowMessage)
+        {
+            _trayIcon?.ShowForm();
+            return;
+        }
+        base.WndProc(ref m);
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)

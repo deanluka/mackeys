@@ -71,7 +71,7 @@ public class TrayIcon : IDisposable
         }
     }
 
-    private void ShowForm()
+    public void ShowForm()
     {
         _form.Show();
         _form.WindowState = FormWindowState.Normal;
