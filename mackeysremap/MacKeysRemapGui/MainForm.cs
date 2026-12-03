@@ -49,14 +49,46 @@ public class MainForm : Form
         {
             Log($"App started (taskScheduler: {isTaskScheduler}, firstRun: {isFirstRun})");
 
-            // Normal driver check via create_context — no disk search, no DLL handling.
-            // If the driver is installed, just load keyboards and start mapping.
-            if (!IsDriverInstalled())
+            // 1) DLL check first — create_context can't even run without it.
+            bool dllAvailable = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "interception.dll"));
+            if (dllAvailable)
             {
-                // Driver missing: only now download the package and offer to install.
-                try { await DownloadInterceptionPackageAsync(); }
-                catch (Exception ex) { Log($"Failed to prepare Interception package: {ex.Message}"); }
-                await PromptInstallDriver();
+                Log("interception.dll found.");
+            }
+            else
+            {
+                var result = MessageBox.Show(
+                    "Interception DLL is not found in the application folder.\n\nDownload it now?",
+                    "Interception DLL not found",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+                if (result == DialogResult.Yes)
+                {
+                    try
+                    {
+                        await DownloadInterceptionPackageAsync();
+                        dllAvailable = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "interception.dll"));
+                        if (dllAvailable) Log("Interception DLL downloaded and copied to the application folder.");
+                    }
+                    catch (Exception ex) { Log($"Failed to download Interception DLL: {ex.Message}"); }
+                }
+                else
+                {
+                    Log("Interception DLL not found — remapping unavailable.");
+                }
+            }
+
+            // 2) Now that the DLL is available, ask the driver itself (create_context).
+            if (dllAvailable)
+            {
+                if (IsDriverInstalled())
+                {
+                    Log("Interception driver is already installed. Starting normally.");
+                }
+                else
+                {
+                    await PromptInstallDriver();
+                }
             }
 
             UpdateDriverCheckBox();
@@ -82,7 +114,7 @@ public class MainForm : Form
 
     private void InitializeComponent()
     {
-        Text = "MacKeysRemap v1.3 - Per-Device Key Remapper";
+        Text = "MacKeysRemap v1.4 - Per-Device Key Remapper";
         Size = new Size(800, 650);
         StartPosition = FormStartPosition.CenterScreen;
         Icon = new System.Drawing.Icon("icon.ico");
@@ -702,8 +734,8 @@ public class MainForm : Form
     private async Task PromptInstallDriver()
     {
         var result = MessageBox.Show(
-            "Interception driver is not installed.\n\nDownload and install it now? (requires admin rights and a reboot)",
-            "Install Driver",
+            "Interception driver is not installed.\n\nInstall it now? This requires administrator rights and a reboot.",
+            "Interception driver not installed",
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Question);
         if (result != DialogResult.Yes) return;
