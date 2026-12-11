@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.IO;
 
 namespace MacKeysRemapGui;
 
@@ -28,6 +29,7 @@ public static class TaskSchedulerHelper
         try
         {
             string exePath = System.Windows.Forms.Application.ExecutablePath;
+            string appDir = Path.GetDirectoryName(exePath) ?? "";
 
             // Check if task exists
             var check = new Process
@@ -46,7 +48,8 @@ public static class TaskSchedulerHelper
 
             if (check.ExitCode == 0)
             {
-                // Task exists — no need to update
+                // Task exists — update WorkingDirectory and Delay
+                UpdateTaskSettings(appDir);
                 return;
             }
 
@@ -64,6 +67,30 @@ public static class TaskSchedulerHelper
             };
             create.Start();
             create.WaitForExit();
+
+            // Set WorkingDirectory and Delay on newly created task
+            UpdateTaskSettings(appDir);
+        }
+        catch { }
+    }
+
+    private static void UpdateTaskSettings(string appDir)
+    {
+        try
+        {
+            var ps = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    FileName = "powershell",
+                    Arguments = $"-Command \"$t = Get-ScheduledTask -TaskName '{TaskName}'; $t.Actions[0].WorkingDirectory = '{appDir}'; $t.Triggers[0].Delay = 'PT30S'; Set-ScheduledTask -InputObject $t\"",
+                    UseShellExecute = true,
+                    Verb = "runas",
+                    CreateNoWindow = true
+                }
+            };
+            ps.Start();
+            ps.WaitForExit();
         }
         catch { }
     }

@@ -57,24 +57,28 @@ public class MainForm : Form
             }
             else
             {
-                var result = MessageBox.Show(
-                    "Interception DLL is not found in the application folder.\n\nDownload it now?",
-                    "Interception DLL not found",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-                if (result == DialogResult.Yes)
+                Log("Interception DLL not found in application folder — remapping unavailable.");
+                if (!isTaskScheduler)
                 {
-                    try
+                    var result = MessageBox.Show(
+                        "Interception DLL is not found in the application folder.\n\nDownload it now?",
+                        "Interception DLL not found",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Question);
+                    if (result == DialogResult.Yes)
                     {
-                        await DownloadInterceptionPackageAsync();
-                        dllAvailable = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "interception.dll"));
-                        if (dllAvailable) Log("Interception DLL downloaded and copied to the application folder.");
+                        try
+                        {
+                            await DownloadInterceptionPackageAsync();
+                            dllAvailable = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "interception.dll"));
+                            if (dllAvailable) Log("Interception DLL downloaded and copied to the application folder.");
+                        }
+                        catch (Exception ex) { Log($"Failed to download Interception DLL: {ex.Message}"); }
                     }
-                    catch (Exception ex) { Log($"Failed to download Interception DLL: {ex.Message}"); }
-                }
-                else
-                {
-                    Log("Interception DLL not found — remapping unavailable.");
+                    else
+                    {
+                        Log("Interception DLL not found — remapping unavailable.");
+                    }
                 }
             }
 
@@ -87,7 +91,11 @@ public class MainForm : Form
                 }
                 else
                 {
-                    await PromptInstallDriver();
+                    Log("Interception driver not installed — remapping unavailable.");
+                    if (!isTaskScheduler)
+                    {
+                        await PromptInstallDriver();
+                    }
                 }
             }
 
