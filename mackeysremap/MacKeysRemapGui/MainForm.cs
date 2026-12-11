@@ -27,6 +27,7 @@ public class MainForm : Form
     private TrayIcon? _trayIcon;
     private bool _updatingDriverCheckBox = false;
     private bool _updatingAutoStartCheckBox = false;
+    private bool _isTaskScheduler = false;
 
     public MainForm()
     {
@@ -34,12 +35,12 @@ public class MainForm : Form
         LoadConfig();
 
         // Check if started from Task Scheduler
-        bool isTaskScheduler = TaskSchedulerHelper.IsStartedFromTaskScheduler();
+        _isTaskScheduler = TaskSchedulerHelper.IsStartedFromTaskScheduler();
         bool isFirstRun = !File.Exists(ConfigManager.GetConfigPath());
 
         // Show window unless started from Task Scheduler
-        bool showWindow = !isTaskScheduler;
-        _trayIcon = new TrayIcon(this, showWindow, isTaskScheduler);
+        bool showWindow = !_isTaskScheduler;
+        _trayIcon = new TrayIcon(this, showWindow, _isTaskScheduler);
 
         // Ensure Task Scheduler task exists (replaces registry)
         TaskSchedulerHelper.EnsureTaskExists();
@@ -47,7 +48,7 @@ public class MainForm : Form
         // Load keyboards after window is shown
         Load += async (s, e) =>
         {
-            Log($"App started (taskScheduler: {isTaskScheduler}, firstRun: {isFirstRun})");
+            Log($"App started (taskScheduler: {_isTaskScheduler}, firstRun: {isFirstRun})");
 
             // 1) DLL check first — create_context can't even run without it.
             bool dllAvailable = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "interception.dll"));
@@ -58,7 +59,7 @@ public class MainForm : Form
             else
             {
                 Log("Interception DLL not found in application folder — remapping unavailable.");
-                if (!isTaskScheduler)
+                if (!_isTaskScheduler)
                 {
                     var result = MessageBox.Show(
                         "Interception DLL is not found in the application folder.\n\nDownload it now?",
@@ -92,7 +93,7 @@ public class MainForm : Form
                 else
                 {
                     Log("Interception driver not installed — remapping unavailable.");
-                    if (!isTaskScheduler)
+                    if (!_isTaskScheduler)
                     {
                         await PromptInstallDriver();
                     }
@@ -548,15 +549,17 @@ public class MainForm : Form
     {
         if (!IsDriverInstalled())
         {
-            await PromptInstallDriver();
+            if (!_isTaskScheduler)
+            {
+                await PromptInstallDriver();
+            }
             UpdateDriverCheckBox();
             return;
         }
 
-        ConfigManager.Save(_config);
-
         try
         {
+            ConfigManager.Save(_config);
             Log("Starting remapping engine...");
             Log($"Loaded {_config.Count} active remapping rule(s):");
             for (int i = 0; i < _config.Count; i++)
@@ -585,13 +588,19 @@ public class MainForm : Form
             else
             {
                 Log("Failed: interception_create_context returned null (driver not installed or administrator permission needed)");
-                MessageBox.Show("Failed to start remapping. Please ensure Interception driver is installed and the app is run as Administrator.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!_isTaskScheduler)
+                {
+                    MessageBox.Show("Failed to start remapping. Please ensure Interception driver is installed and the app is run as Administrator.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             }
         }
         catch (Exception ex)
         {
             Log($"Failed to start: {ex.GetType().Name}: {ex.Message}");
-            MessageBox.Show($"Failed to start remapping:\n\n{ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            if (!_isTaskScheduler)
+            {
+                MessageBox.Show($"Failed to start remapping:\n\n{ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 
