@@ -794,13 +794,24 @@ public class MainForm : Form
 
     private const int LogMaxLines = 3000;
     private const int LogKeepLines = 2500;
+    private static readonly string LogFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "MacKeysRemap.log");
 
     private void Log(string message)
     {
         string timestamp = DateTime.Now.ToString("HH:mm:ss");
+        string logLine = $"[{timestamp}] {message}";
+
+        // Always write to file
+        try
+        {
+            File.AppendAllText(LogFilePath, logLine + Environment.NewLine);
+        }
+        catch { }
+
+        // Also write to textbox if available
         if (_logTextBox != null && !_logTextBox.IsDisposed)
         {
-            _logTextBox.AppendText($"[{timestamp}] {message}{Environment.NewLine}");
+            _logTextBox.AppendText(logLine + Environment.NewLine);
 
             string? txt = null;
             int newlines = -1;
