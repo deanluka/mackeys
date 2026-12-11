@@ -22,10 +22,7 @@ public static class TaskSchedulerHelper
 
     public static void EnsureTaskExists()
     {
-        // If started from task scheduler, don't create/update task
-        if (IsStartedFromTaskScheduler())
-            return;
-
+        // Always check and fix task settings — whether started manually or from Task Scheduler (/tray)
         try
         {
             string exePath = System.Windows.Forms.Application.ExecutablePath;
