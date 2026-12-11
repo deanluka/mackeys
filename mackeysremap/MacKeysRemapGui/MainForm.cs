@@ -27,7 +27,6 @@ public class MainForm : Form
     private TrayIcon? _trayIcon;
     private bool _updatingDriverCheckBox = false;
     private bool _updatingAutoStartCheckBox = false;
-    private bool _isTaskScheduler = false;
 
     public MainForm()
     {
@@ -35,12 +34,12 @@ public class MainForm : Form
         LoadConfig();
 
         // Check if started from Task Scheduler
-        _isTaskScheduler = TaskSchedulerHelper.IsStartedFromTaskScheduler();
+        bool isTaskScheduler = TaskSchedulerHelper.IsStartedFromTaskScheduler();
         bool isFirstRun = !File.Exists(ConfigManager.GetConfigPath());
 
         // Show window unless started from Task Scheduler
-        bool showWindow = !_isTaskScheduler;
-        _trayIcon = new TrayIcon(this, showWindow, _isTaskScheduler);
+        bool showWindow = !isTaskScheduler;
+        _trayIcon = new TrayIcon(this, showWindow, isTaskScheduler);
 
         // Ensure Task Scheduler task exists (replaces registry)
         TaskSchedulerHelper.EnsureTaskExists();
@@ -48,7 +47,7 @@ public class MainForm : Form
         // Load keyboards after window is shown
         Load += async (s, e) =>
         {
-            Log($"App started (taskScheduler: {_isTaskScheduler}, firstRun: {isFirstRun})");
+            Log($"App started (taskScheduler: {isTaskScheduler}, firstRun: {isFirstRun})");
 
             // 1) DLL check first — create_context can't even run without it.
             bool dllAvailable = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "interception.dll"));
@@ -59,7 +58,7 @@ public class MainForm : Form
             else
             {
                 Log("Interception DLL not found in application folder — remapping unavailable.");
-                if (!_isTaskScheduler)
+                if (!isTaskScheduler)
                 {
                     var result = MessageBox.Show(
                         "Interception DLL is not found in the application folder.\n\nDownload it now?",
@@ -93,7 +92,7 @@ public class MainForm : Form
                 else
                 {
                     Log("Interception driver not installed — remapping unavailable.");
-                    if (!_isTaskScheduler)
+                    if (!isTaskScheduler)
                     {
                         await PromptInstallDriver();
                     }
@@ -111,10 +110,27 @@ public class MainForm : Form
                 await Task.Delay(500);
                 BeginInvoke(() =>
                 {
-                    if (_startButton != null && !_startButton.IsDisposed && _startButton.Enabled)
+                    Log("[AutoStart] Launching remapping engine automatically (config has rules)...");
+                    try
                     {
-                        Log("[AutoStart] Launching remapping engine automatically (config has rules)...");
-                        _startButton.PerformClick();
+                        ConfigManager.Save(_config);
+                        _remapper = new InterceptionRemapper(_config);
+                        if (_remapper.Start())
+                        {
+                            _startButton.Enabled = false;
+                            _stopButton.Enabled = true;
+                            _statusLabel.Text = "Status: Running";
+                            _statusLabel.ForeColor = Color.Green;
+                            Log("Remapping is active.");
+                        }
+                        else
+                        {
+                            Log("Failed: interception_create_context returned null");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Log($"Failed to auto-start: {ex.GetType().Name}: {ex.Message}");
                     }
                 });
             }
@@ -549,17 +565,15 @@ public class MainForm : Form
     {
         if (!IsDriverInstalled())
         {
-            if (!_isTaskScheduler)
-            {
-                await PromptInstallDriver();
-            }
+            await PromptInstallDriver();
             UpdateDriverCheckBox();
             return;
         }
 
+        ConfigManager.Save(_config);
+
         try
         {
-            ConfigManager.Save(_config);
             Log("Starting remapping engine...");
             Log($"Loaded {_config.Count} active remapping rule(s):");
             for (int i = 0; i < _config.Count; i++)
@@ -588,19 +602,13 @@ public class MainForm : Form
             else
             {
                 Log("Failed: interception_create_context returned null (driver not installed or administrator permission needed)");
-                if (!_isTaskScheduler)
-                {
-                    MessageBox.Show("Failed to start remapping. Please ensure Interception driver is installed and the app is run as Administrator.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
+                MessageBox.Show("Failed to start remapping. Please ensure Interception driver is installed and the app is run as Administrator.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
         catch (Exception ex)
         {
             Log($"Failed to start: {ex.GetType().Name}: {ex.Message}");
-            if (!_isTaskScheduler)
-            {
-                MessageBox.Show($"Failed to start remapping:\n\n{ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            MessageBox.Show($"Failed to start remapping:\n\n{ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
