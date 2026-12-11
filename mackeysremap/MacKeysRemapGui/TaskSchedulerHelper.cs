@@ -83,7 +83,7 @@ public static class TaskSchedulerHelper
                 StartInfo = new ProcessStartInfo
                 {
                     FileName = "powershell",
-                    Arguments = $"-Command \"$t = Get-ScheduledTask -TaskName '{TaskName}'; $t.Actions[0].WorkingDirectory = '{appDir}'; $t.Triggers[0].Delay = 'PT30S'; Set-ScheduledTask -InputObject $t\"",
+                    Arguments = $"-Command \"$t = Get-ScheduledTask -TaskName '{TaskName}'; $t.Actions[0].WorkingDirectory = '{appDir}'; $t.Triggers[0].Delay = 'PT10S'; Set-ScheduledTask -InputObject $t\"",
                     UseShellExecute = true,
                     Verb = "runas",
                     CreateNoWindow = true
