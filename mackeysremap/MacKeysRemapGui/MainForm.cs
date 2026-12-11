@@ -108,35 +108,32 @@ public class MainForm : Form
             if (IsDriverInstalled() && _config.Count > 0)
             {
                 await Task.Delay(500);
-                BeginInvoke(() =>
+                Log("[AutoStart] Launching remapping engine automatically (config has rules)...");
+                try
                 {
-                    Log("[AutoStart] Launching remapping engine automatically (config has rules)...");
-                    try
+                    Log("[AutoStart] Saving config...");
+                    ConfigManager.Save(_config);
+                    Log("[AutoStart] Config saved. Creating remapper...");
+                    _remapper = new InterceptionRemapper(_config);
+                    Log("[AutoStart] Remapper created. Calling Start()...");
+                    if (_remapper.Start())
                     {
-                        Log("[AutoStart] Saving config...");
-                        ConfigManager.Save(_config);
-                        Log("[AutoStart] Config saved. Creating remapper...");
-                        _remapper = new InterceptionRemapper(_config);
-                        Log("[AutoStart] Remapper created. Calling Start()...");
-                        if (_remapper.Start())
-                        {
-                            Log("[AutoStart] Start() returned true. Updating UI...");
-                            _startButton.Enabled = false;
-                            _stopButton.Enabled = true;
-                            _statusLabel.Text = "Status: Running";
-                            _statusLabel.ForeColor = Color.Green;
-                            Log("Remapping is active.");
-                        }
-                        else
-                        {
-                            Log("Failed: interception_create_context returned null");
-                        }
+                        Log("[AutoStart] Start() returned true. Updating UI...");
+                        _startButton.Enabled = false;
+                        _stopButton.Enabled = true;
+                        _statusLabel.Text = "Status: Running";
+                        _statusLabel.ForeColor = Color.Green;
+                        Log("Remapping is active.");
                     }
-                    catch (Exception ex)
+                    else
                     {
-                        Log($"Failed to auto-start: {ex.GetType().Name}: {ex.Message}");
+                        Log("Failed: interception_create_context returned null");
                     }
-                });
+                }
+                catch (Exception ex)
+                {
+                    Log($"Failed to auto-start: {ex.GetType().Name}: {ex.Message}");
+                }
             }
         };
     }
