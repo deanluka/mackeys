@@ -48,8 +48,8 @@ public static class TaskSchedulerHelper
                 return;
             }
 
-            // Create task: elevated, no battery restrictions, 30s logon delay (Fast Startup)
-            var psArgs = $"-Command \"$t = New-ScheduledTask -Action (New-ScheduledTaskAction -Execute '{exePath}' -Argument '/tray' -WorkingDirectory '{appDir}') -Trigger (New-ScheduledTaskTrigger -AtLogOn -Delay (New-TimeSpan -Seconds 30)) -Settings (New-ScheduledTaskSettings -RunLevel Highest -DisallowStartIfOnBatteries:$false -StopIfGoingOnBatteries:$false -AllowStartIfOnBatteries:$true -StartWhenAvailable -DontStartIfOnBatteries:$false); Register-ScheduledTask -TaskName '{TaskName}' -InputObject $t -Force\"";
+            // Create task: elevated, no battery restrictions, 10s logon delay (Fast Startup)
+            var psArgs = $"-Command \"$t = New-ScheduledTask -Action (New-ScheduledTaskAction -Execute '{exePath}' -Argument '/tray' -WorkingDirectory '{appDir}') -Trigger (New-ScheduledTaskTrigger -AtLogOn -Delay (New-TimeSpan -Seconds 10)) -Settings (New-ScheduledTaskSettings -RunLevel Highest -DisallowStartIfOnBatteries:$false -StopIfGoingOnBatteries:$false -AllowStartIfOnBatteries:$true -StartWhenAvailable -DontStartIfOnBatteries:$false); Register-ScheduledTask -TaskName '{TaskName}' -InputObject $t -Force\"";
             var create = new Process
             {
                 StartInfo = new ProcessStartInfo
