@@ -48,21 +48,36 @@ public static class TaskSchedulerHelper
                 return;
             }
 
-            // Create task: elevated, no battery restrictions, 10s logon delay (Fast Startup)
-            var psArgs = $"-Command \"$t = New-ScheduledTask -Action (New-ScheduledTaskAction -Execute '{exePath}' -Argument '/tray' -WorkingDirectory '{appDir}') -Trigger (New-ScheduledTaskTrigger -AtLogOn -Delay (New-TimeSpan -Seconds 10)) -Settings (New-ScheduledTaskSettings -RunLevel Highest -DisallowStartIfOnBatteries:$false -StopIfGoingOnBatteries:$false -AllowStartIfOnBatteries:$true -StartWhenAvailable -DontStartIfOnBatteries:$false); Register-ScheduledTask -TaskName '{TaskName}' -InputObject $t -Force\"";
+            // Create task: elevated, no battery restrictions, 10s logon delay
+            // WorkingDirectory set via PowerShell after creation (schtasks doesn't support it directly)
+            var createArgs = $"/Create /TN \"{TaskName}\" /TR \"\\\"{exePath}\\\" /tray\" /SC ONLOGON /RL HIGHEST /F";
             var create = new Process
             {
                 StartInfo = new ProcessStartInfo
                 {
-                    FileName = "powershell",
-                    Arguments = psArgs,
-                    UseShellExecute = true,
-                    Verb = "runas",
+                    FileName = "schtasks",
+                    Arguments = createArgs,
+                    UseShellExecute = false,
                     CreateNoWindow = true
                 }
             };
             create.Start();
             create.WaitForExit();
+
+            // Set WorkingDirectory, Delay, and battery settings via PowerShell (elevated since app is already admin)
+            var psArgs = $"-Command \"$t = Get-ScheduledTask -TaskName '{TaskName}'; $t.Actions[0].WorkingDirectory = '{appDir}'; $t.Triggers[0].Delay = 'PT10S'; $t.Settings.StopIfGoingOnBatteries = $false; $t.Settings.DisallowStartIfOnBatteries = $false; $t.Settings.StartWhenAvailable = $true; Set-ScheduledTask -InputObject $t\"";
+            var ps = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    FileName = "powershell",
+                    Arguments = psArgs,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                }
+            };
+            ps.Start();
+            ps.WaitForExit();
         }
         catch { }
     }
@@ -77,8 +92,7 @@ public static class TaskSchedulerHelper
                 {
                     FileName = "schtasks",
                     Arguments = $"/Delete /TN \"{TaskName}\" /F",
-                    UseShellExecute = true,
-                    Verb = "runas",
+                    UseShellExecute = false,
                     CreateNoWindow = true
                 }
             };
