@@ -30,8 +30,21 @@ public class MainForm : Form
 
     public MainForm()
     {
+        string ctorLogPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "MacKeysRemap_ctor.log");
+        void CtorLog(string msg)
+        {
+            try
+            {
+                File.AppendAllText(ctorLogPath, $"[{DateTime.Now:HH:mm:ss.fff}] {msg}{Environment.NewLine}");
+            }
+            catch { }
+        }
+
+        CtorLog("Constructor entered");
         InitializeComponent();
+        CtorLog("InitializeComponent done");
         LoadConfig();
+        CtorLog("LoadConfig done");
 
         // Check if started from Task Scheduler
         bool isTaskScheduler = TaskSchedulerHelper.IsStartedFromTaskScheduler();
@@ -39,10 +52,14 @@ public class MainForm : Form
 
         // Show window unless started from Task Scheduler
         bool showWindow = !isTaskScheduler;
+        CtorLog("Creating TrayIcon");
         _trayIcon = new TrayIcon(this, showWindow, isTaskScheduler);
+        CtorLog("TrayIcon done");
 
         // Ensure Task Scheduler task exists (replaces registry)
+        CtorLog("Calling EnsureTaskExists");
         TaskSchedulerHelper.EnsureTaskExists();
+        CtorLog("EnsureTaskExists done");
 
         // Load keyboards after window is shown
         Load += async (s, e) =>
@@ -794,7 +811,7 @@ public class MainForm : Form
 
     private const int LogMaxLines = 3000;
     private const int LogKeepLines = 2500;
-    private static readonly string LogFilePath = Path.Combine(Path.GetTempPath(), "MacKeysRemap.log");
+    private static readonly string LogFilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "MacKeysRemap.log");
 
     private void Log(string message)
     {

@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace MacKeysRemapGui;
@@ -18,26 +20,48 @@ static class Program
     [STAThread]
     static void Main()
     {
-        using var mutex = new Mutex(true, MutexName, out bool createdNew);
-        if (!createdNew)
+        string earlyLogPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "MacKeysRemap_early.log");
+        void EarlyLog(string msg)
         {
-            // Another instance is already running.
-            // /tray (Task Scheduler) exits silently; a normal launch tells the running instance to show.
-            bool isTray = Environment.GetCommandLineArgs().Contains("/tray");
-            if (!isTray)
+            try
             {
-                IntPtr msg = RegisterWindowMessage(ShowMessageName);
-                if (msg != IntPtr.Zero)
-                {
-                    SendMessageTimeout(HWND_BROADCAST, (uint)msg, UIntPtr.Zero, IntPtr.Zero,
-                        SMTO_ABORTIFHUNG, 1000, out _);
-                }
+                File.AppendAllText(earlyLogPath, $"[{DateTime.Now:HH:mm:ss.fff}] {msg}{Environment.NewLine}");
             }
-            return;
+            catch { }
         }
 
-        ApplicationConfiguration.Initialize();
-        Application.Run(new MainForm());
-        GC.KeepAlive(mutex);
+        try
+        {
+            EarlyLog("Main() entered");
+            using var mutex = new Mutex(true, MutexName, out bool createdNew);
+            EarlyLog($"Mutex created, createdNew={createdNew}");
+            if (!createdNew)
+            {
+                EarlyLog("Another instance running, exiting");
+                bool isTray = Environment.GetCommandLineArgs().Contains("/tray");
+                if (!isTray)
+                {
+                    IntPtr msg = RegisterWindowMessage(ShowMessageName);
+                    if (msg != IntPtr.Zero)
+                    {
+                        SendMessageTimeout(HWND_BROADCAST, (uint)msg, UIntPtr.Zero, IntPtr.Zero,
+                            SMTO_ABORTIFHUNG, 1000, out _);
+                    }
+                }
+                return;
+            }
+
+            EarlyLog("Calling ApplicationConfiguration.Initialize()");
+            ApplicationConfiguration.Initialize();
+            EarlyLog("Calling Application.Run(new MainForm())");
+            Application.Run(new MainForm());
+            EarlyLog("Application.Run returned");
+            GC.KeepAlive(mutex);
+        }
+        catch (Exception ex)
+        {
+            EarlyLog($"FATAL EXCEPTION: {ex.GetType().Name}: {ex.Message}");
+            EarlyLog($"Stack: {ex.StackTrace}");
+        }
     }
 }
