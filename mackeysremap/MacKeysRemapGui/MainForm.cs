@@ -794,7 +794,7 @@ public class MainForm : Form
 
     private const int LogMaxLines = 3000;
     private const int LogKeepLines = 2500;
-    private static readonly string LogFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "MacKeysRemap.log");
+    private static readonly string LogFilePath = Path.Combine(Path.GetTempPath(), "MacKeysRemap.log");
 
     private void Log(string message)
     {
