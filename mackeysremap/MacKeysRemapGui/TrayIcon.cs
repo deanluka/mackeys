@@ -1,3 +1,6 @@
+using System;
+using System.IO;
+
 namespace MacKeysRemapGui;
 
 public class TrayIcon : IDisposable
@@ -27,7 +30,7 @@ public class TrayIcon : IDisposable
 
         _notifyIcon = new NotifyIcon
         {
-            Icon = new System.Drawing.Icon("icon.ico"),
+            Icon = new System.Drawing.Icon(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "icon.ico")),
             Text = "MacKeysRemap - Per-Device Key Remapper",
             ContextMenuStrip = _contextMenu,
             Visible = true
