@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.IO;
 
 namespace MacKeysRemapGui;
 
@@ -22,11 +21,10 @@ public static class TaskSchedulerHelper
 
     public static void EnsureTaskExists()
     {
-        // Always check and fix task settings — whether started manually or from Task Scheduler (/tray)
+        // Only create task if it doesn't exist. Never touch existing task.
         try
         {
             string exePath = System.Windows.Forms.Application.ExecutablePath;
-            string appDir = Path.GetDirectoryName(exePath) ?? "";
 
             // Check if task exists
             var check = new Process
@@ -45,12 +43,11 @@ public static class TaskSchedulerHelper
 
             if (check.ExitCode == 0)
             {
-                // Task exists — update WorkingDirectory and Delay
-                UpdateTaskSettings(appDir);
+                // Task exists — leave it alone
                 return;
             }
 
-            // Create task (no power condition)
+            // Create task (no power condition, elevated)
             var create = new Process
             {
                 StartInfo = new ProcessStartInfo
@@ -64,30 +61,6 @@ public static class TaskSchedulerHelper
             };
             create.Start();
             create.WaitForExit();
-
-            // Set WorkingDirectory and Delay on newly created task
-            UpdateTaskSettings(appDir);
-        }
-        catch { }
-    }
-
-    private static void UpdateTaskSettings(string appDir)
-    {
-        try
-        {
-            var ps = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = "powershell",
-                    Arguments = $"-Command \"$t = Get-ScheduledTask -TaskName '{TaskName}'; $t.Actions[0].WorkingDirectory = '{appDir}'; $t.Triggers[0].Delay = 'PT10S'; Set-ScheduledTask -InputObject $t\"",
-                    UseShellExecute = true,
-                    Verb = "runas",
-                    CreateNoWindow = true
-                }
-            };
-            ps.Start();
-            ps.WaitForExit();
         }
         catch { }
     }

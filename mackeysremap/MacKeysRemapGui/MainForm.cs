@@ -128,14 +128,16 @@ public class MainForm : Form
                 Log("[AutoStart] Launching remapping engine automatically (config has rules)...");
                 try
                 {
-                    Log("[AutoStart] Saving config...");
-                    ConfigManager.Save(_config);
-                    Log("[AutoStart] Config saved. Creating remapper...");
                     _remapper = new InterceptionRemapper(_config);
-                    Log("[AutoStart] Remapper created. Calling Start()...");
+                    _remapper.OnLog += msg =>
+                    {
+                        if (!IsDisposed && IsHandleCreated)
+                        {
+                            try { BeginInvoke(() => Log(msg)); } catch { }
+                        }
+                    };
                     if (_remapper.Start())
                     {
-                        Log("[AutoStart] Start() returned true. Updating UI...");
                         _startButton.Enabled = false;
                         _stopButton.Enabled = true;
                         _statusLabel.Text = "Status: Running";
