@@ -159,7 +159,7 @@ public class MainForm : Form
 
     private void InitializeComponent()
     {
-        Text = "MacKeysRemap v1.4 - Per-Device Key Remapper";
+        Text = "MacKeysRemap v1.5 - Per-Device Key Remapper";
         Size = new Size(800, 650);
         StartPosition = FormStartPosition.CenterScreen;
         Icon = new System.Drawing.Icon(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "icon.ico"));
