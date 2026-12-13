@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace MacKeysRemapGui;
+namespace MacKeysRemap;
 
 public class TrayIcon : IDisposable
 {

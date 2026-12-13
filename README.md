@@ -6,9 +6,7 @@ This repo consists of two parts:
 
 During writing of Mac Keys Configuration page we found out that there is no per-device key remapper application for windows, like the one nativelly included with MacOS, so we developed one from scratch. 
 
-It is available in two versions:
-1. Text app inside [.\mackeysremap](./mackeysremap) folder
-2. GUI app inside [.\mackeysremap\MacKeysRemapGui](./mackeysremap/MacKeysRemapGui) folder
+The application lives inside the [.\mackeysremap](./mackeysremap) folder.
 
 
 MacKeysRemap downloads interception.dll from the Interception project, licensed under LGPL 3.0 (non-commercial usage). The license text is included in the release under Interception/licenses/non-commercial-usage/LGPL 3.0.txt. Commercial usage requires a separate license from the Interception authors.
@@ -258,13 +256,12 @@ For per-device remapping (internal Mac keyboard only, external keyboards untouch
 1. Download MacKeysRemap.exe from [Releases](https://github.com/deanluka/mackeys/releases)
 2. **Right-click** → **"Run as administrator"**
 
-The app auto-detects the internal Mac keyboard. To specify manually:
-MacKeysRemap.exe "Apple Internal Keyboard"
+The app auto-detects the internal Mac keyboard.
 
 #### Building from Source
 
 Requires [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0):
 
     git clone https://github.com/deanluka/mackeys.git
-    cd mackeys/mackeys-windows
-    dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+    cd mackeys/mackeysremap
+    dotnet publish -c Release -r win-x64 --self-contained true -o publish

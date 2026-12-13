@@ -1,7 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
-namespace MacKeysRemapGui;
+namespace MacKeysRemap;
 
 public class KeyRemapping
 {

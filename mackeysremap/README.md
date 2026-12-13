@@ -1,29 +1,24 @@
 # MacKeysRemap
 
-Per-device key remapper for Windows (Boot Camp). Remaps internal Mac keyboard without affecting external keyboards.
-
-## Two Apps
-
-| App | Exe Name | Purpose |
-|-----|----------|---------|
-| **Non-GUI** | `mackeysremapconsole.exe` | Lightweight console app — runs in background, logs to file |
-| **GUI** | `MacKeysRemap.exe` | Full GUI — tray icon, visual config, key capture |
+Per-device key remapper for Windows. Remaps the internal Mac keyboard (Option/Command) without affecting external keyboards.
 
 ## How It Works
 
-Uses the [Interception](https://github.com/oblitum/Interception) keyboard driver to intercept and remap keys at the driver level, per-device:
+Uses the [Interception](https://github.com/oblitum/Interception) keyboard driver to intercept and remap keys at the driver level, per device:
 
-- Only the internal Mac keyboard is remapped
-- External keyboards pass through unchanged
+- Only the selected keyboard is remapped
+- Other keyboards pass through unchanged
 - Works system-wide, in all applications
-- Media keys (volume, mute, play/pause) via WH_KEYBOARD_LL hook
+- Media keys (volume, mute, play/pause) via a low-level keyboard hook
 
 ## Prerequisites
 
-1. **Windows 10/11** (Boot Camp)
-2. **Interception driver** installed
+1. **Windows 10/11**
+2. **Interception driver** installed (the app offers to download and install it on first run if missing)
 
-### Install Interception Driver
+### Install Interception Driver manually
+
+If you prefer to install the driver yourself:
 
 1. Download from https://github.com/oblitum/Interception/releases
 2. Extract and open **Command Prompt as Administrator**
@@ -33,41 +28,24 @@ Uses the [Interception](https://github.com/oblitum/Interception) keyboard driver
    ```
 4. **Reboot your computer**
 
-## Non-GUI App (mackeysremapconsole.exe)
+## Usage
 
-### Usage
+1. Extract the whole folder (do not copy only the `.exe`)
+2. Run `MacKeysRemap.exe` as Administrator
+3. The window opens, loads keyboards, and auto-starts mapping
+4. Left-click the tray icon to show/hide the window
+5. Right-click the tray icon for **Show / Hide / Exit**
 
-```bash
-# Run with logs on screen (console mode)
-mackeysremapconsole.exe --console
+Only one instance runs at a time: launching the app again shows the existing window. The scheduled-task launch (`/tray`) stays in the tray silently.
 
-# Run with logs to file (MacKeysRemap.log in same folder)
-mackeysremapconsole.exe
-```
-
-### Behavior
-
-- Loads remapping rules from `config.json`
-- Logs to `MacKeysRemap.log` (or screen with `--console`)
-- No tray icon, no window — runs silently in background
-- Press Ctrl+C to exit
-
-## GUI App (MacKeysRemap.exe)
-
-### Usage
-
-1. Run `MacKeysRemap.exe` as Administrator
-2. Window opens → loads keyboards → auto-starts mapping
-3. Right-click tray icon → **Auto-start** to toggle Task Scheduler
-4. Left-click tray icon → show/hide GUI
-
-### Features
+## Features
 
 - Visual keyboard selection
 - Key capture (press any key to capture)
 - Per-device remapping
-- Auto-start via Task Scheduler
+- Auto-start via Task Scheduler (toggle in the main window)
 - Media key remapping
+- Resizable window
 
 ## Configuration (config.json)
 
@@ -89,65 +67,53 @@ mackeysremapconsole.exe
 | Field | Description |
 |-------|-------------|
 | `Keyboard` | Keyboard name, "All Keyboards", or substring match |
-| `From` | Source key (e.g., "LAlt", "LWin", "F1", "VolumeUp") |
+| `From` | Source key (e.g. "LAlt", "LWin", "F1", "VolumeUp") |
 | `To` | Target key |
 
 ### Available Keys
 
 - **Modifiers:** LAlt, RAlt, LWin, RWin, LCtrl, RCtrl, LShift, RShift
-- **Function:** F1-F12
+- **Function:** F1–F12
 - **Navigation:** Insert, Delete, Home, End, PageUp, PageDown
 - **Media:** VolumeUp, VolumeDown, VolumeMute, PlayPause, NextTrack, PrevTrack, Stop
 - **Other:** PrintScreen, ScrollLock, Pause, CapsLock, NumLock, Escape, Space, Tab, Enter, Backspace
 
 ## Building from Source
 
-### Prerequisites
-- [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) or later
-
-### Build Non-GUI App
+Requires the [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) or later. The project is self-contained, so no runtime needs to be installed on the target machine.
 
 ```bash
 cd mackeysremap
 dotnet publish -c Release -r win-x64 --self-contained true -o publish
 ```
 
-Output: `publish\mackeysremapconsole.exe`
-
-### Build GUI App
-
-```bash
-cd mackeysremap\MacKeysRemapGui
-dotnet publish -c Release -r win-x64 --self-contained true -o publish
-```
-
-Output: `publish\MacKeysRemap.exe`
+Output: `publish\MacKeysRemap.exe`. Copy `config.json` and `icon.ico` alongside it.
 
 ## Libraries Used
 
 | Library | Purpose |
 |---------|---------|
 | **Interception** | Low-level keyboard driver for per-device remapping |
-| **System.Text.Json** | Config file parsing (GUI app) |
+| **System.Text.Json** | Config file parsing |
 | **System.Drawing** | Icon handling |
-| **Windows Forms** | GUI (GUI app only) |
+| **Windows Forms** | User interface |
 
 ### Interception License
 
-This project includes `interception.dll` from the [Interception](https://github.com/oblitum/Interception) project, licensed under **LGPL 3.0 (non-commercial usage)**. The license text is included in the release under `Interception/licenses/non-commercial-usage/LGPL 3.0.txt`. Commercial usage requires a separate license from the Interception authors.
+This project downloads `interception.dll` from the [Interception](https://github.com/oblitum/Interception) project, licensed under **LGPL 3.0 (non-commercial usage)**. The license text is included in the downloaded driver package under `Interception/licenses/non-commercial-usage/LGPL 3.0.txt`. Commercial usage requires a separate license from the Interception authors.
 
-## Auto-Start (GUI App Only)
+## Auto-Start
 
-The GUI app can create a Task Scheduler task to run on login:
+The app can create a Task Scheduler task to run on login:
 
-1. Right-click tray icon → **Auto-start**
+1. Check **Auto-start** in the main window
 2. Task created: `MacKeysRemap` (runs `MacKeysRemap.exe /tray`)
-3. Click again to remove task
+3. Uncheck it to remove the task
 
 ## Troubleshooting
 
 ### "Interception driver not found"
-- Install Interception driver (see above)
+- Allow the app to download and install it, or install manually (see above)
 - Reboot after installation
 
 ### "No keyboards found"
@@ -157,8 +123,8 @@ The GUI app can create a Task Scheduler task to run on login:
 ### Keys not remapping
 - Check `config.json` format
 - Verify keyboard name matches (use "All Keyboards" for testing)
-- Check log file for match messages
+- Check the log window for match messages
 
 ## License
 
-MacKeysRemap itself is licensed under **MIT**. The bundled `interception.dll` is a third-party component licensed under **LGPL 3.0 (non-commercial)** — see "Interception License" above.
+MacKeysRemap is licensed under **MIT**. The Interception driver/library is a third-party component licensed under **LGPL 3.0 (non-commercial)** — see "Interception License" above.

@@ -1,7 +1,7 @@
 using System.Data;
 using System.Runtime.InteropServices;
 
-namespace MacKeysRemapGui;
+namespace MacKeysRemap;
 
 public class MainForm : Form
 {

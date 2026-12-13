@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
 
-namespace MacKeysRemapGui;
+namespace MacKeysRemap;
 
 public static class TaskSchedulerHelper
 {

@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
-namespace MacKeysRemapGui;
+namespace MacKeysRemap;
 
 public static class InterceptionNative
 {
